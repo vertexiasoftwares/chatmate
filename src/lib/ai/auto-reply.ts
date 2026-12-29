@@ -1,4 +1,5 @@
 import { supabaseAdmin } from './admin-client'
+import { hasWorkspaceFeature } from '@/lib/subscriptions/guard'
 import { loadAiConfig } from './config'
 import { buildConversationContext } from './context'
 import { retrieveKnowledge } from './knowledge'
@@ -60,6 +61,10 @@ export async function dispatchInboundToAiReply(
 
   try {
     const db = supabaseAdmin()
+
+    if (!(await hasWorkspaceFeature(accountId, 'feature_ai_assistant', db))) {
+      return
+    }
 
     const config = await loadAiConfig(accountId)
     if (!config || !config.autoReplyEnabled) return

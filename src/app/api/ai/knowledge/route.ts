@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import {
-  getCurrentAccount,
-  requireRole,
+  requireSubscribedAccount,
+  requireSubscribedRole,
   toErrorResponse,
 } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
@@ -19,7 +19,7 @@ const t = getT('Api')
  */
 export async function GET() {
   try {
-    const { supabase, accountId } = await getCurrentAccount()
+    const { supabase, accountId } = await requireSubscribedAccount('feature_ai_assistant')
     const { data, error } = await supabase
       .from('ai_knowledge_documents')
       .select('id, title, updated_at')
@@ -46,7 +46,7 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await requireRole('admin')
+    const { supabase, accountId, userId } = await requireSubscribedRole('admin', 'feature_ai_assistant')
     const limit = checkRateLimit(`ai-kb:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
 

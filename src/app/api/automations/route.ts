@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requireSubscribedAccount, requireSubscribedRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { getTemplate } from '@/lib/automations/templates'
 import { insertSteps, type BuilderStepInput } from '@/lib/automations/steps-tree'
@@ -13,6 +13,12 @@ import { getT } from '@/lib/i18n/translate'
 const t = getT('Api')
 
 export async function GET() {
+  try {
+    await requireSubscribedAccount('feature_basic_automations')
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -32,7 +38,7 @@ export async function POST(request: Request) {
   // requires `agent`, but this route inserts via the service-role client
   // which bypasses RLS, so the role must be enforced here.
   try {
-    await requireRole('agent')
+    await requireSubscribedRole('agent', 'feature_basic_automations')
   } catch (err) {
     return toErrorResponse(err)
   }

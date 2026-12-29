@@ -39,9 +39,9 @@ import { ok, fail, toApiErrorResponse } from '@/lib/api/v1/respond';
 import { resolveAuditUserId, ContactError } from '@/lib/api/v1/contacts';
 import {
   createBroadcast,
-  deliverBroadcast,
   BroadcastError,
 } from '@/lib/whatsapp/broadcast-core';
+import { processBroadcastQueueBatch } from '@/lib/whatsapp/broadcast-worker';
 
 export async function POST(request: Request) {
   try {
@@ -74,10 +74,9 @@ export async function POST(request: Request) {
       })),
     });
 
-    // Fan out after the response is sent. Uses the same service-role
-    // client — no request-scoped auth needed for the Meta calls or
-    // the account-scoped row updates.
-    after(() => deliverBroadcast(ctx.supabase, plan));
+    // Kick off one bounded batch after responding; remaining batches
+    // are drained by /api/broadcasts/cron.
+    after(() => processBroadcastQueueBatch({ maxJobs: 20, timeBudgetMs: 45_000 }));
 
     return ok(
       {

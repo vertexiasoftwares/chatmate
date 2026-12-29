@@ -414,8 +414,8 @@ export interface Deal {
   assignee?: Profile;
 }
 
-export type BroadcastStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed';
-export type RecipientStatus = 'pending' | 'sent' | 'delivered' | 'read' | 'replied' | 'failed';
+export type BroadcastStatus = 'draft' | 'scheduled' | 'sending' | 'paused' | 'cancelled' | 'sent' | 'failed';
+export type RecipientStatus = 'pending' | 'processing' | 'sent' | 'delivered' | 'read' | 'replied' | 'failed' | 'skipped' | 'unconfirmed';
 
 export interface Broadcast {
   id: string;

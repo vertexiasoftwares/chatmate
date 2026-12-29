@@ -982,13 +982,19 @@ async function closeActiveRun(
 }
 
 // ============================================================
-// Public entry point — the webhook calls this on every inbound.
+import { hasWorkspaceFeature } from "@/lib/subscriptions/guard";
 // ============================================================
 
 export async function dispatchInboundToFlows(
   input: DispatchInboundInput & { isFirstInboundMessage: boolean },
 ): Promise<DispatchInboundResult> {
   const db = supabaseAdmin();
+  if (!(await hasWorkspaceFeature(input.accountId, "feature_advanced_flows", db))) {
+    return {
+      consumed: false,
+      outcome: "no_match",
+    };
+  }
   let ownedRunId: string | null = null;
   try {
     const activeRun = await loadActiveRunForContact(

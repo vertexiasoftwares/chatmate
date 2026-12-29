@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
+import { requireSubscribedAccount, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
-import { getSessionUser, resolveProfileAccountId } from '@/lib/auth/session-user'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import {
   getSubscribedApps,
@@ -34,15 +34,11 @@ const t = getT('Api')
  * what the UI badges on.
  */
 export async function GET() {
-  const session = await getSessionUser()
-  if (!session.ok) return session.response
-  const { supabase, user } = session
+  try {
+    const { accountId, userId } = await requireSubscribedAccount('feature_shared_inbox')
 
-  const limit = checkRateLimit(`whatsapp-admin:${user.id}`, RATE_LIMITS.whatsappAdmin)
-  if (!limit.success) return rateLimitResponse(limit)
-
-  // whatsapp_config is per account (017), so teammates see the same state.
-  const accountId = await resolveProfileAccountId(supabase, user.id)
+    const limit = checkRateLimit(`whatsapp-admin:${userId}`, RATE_LIMITS.whatsappAdmin)
+    if (!limit.success) return rateLimitResponse(limit)
   if (!accountId) {
     return NextResponse.json({
       live: false,
@@ -149,4 +145,7 @@ export async function GET() {
     registered_at: config.registered_at ?? null,
     subscribed_apps_at: config.subscribed_apps_at ?? null,
   })
+  } catch (err) {
+    return toErrorResponse(err)
+  }
 }

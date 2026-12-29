@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { DashboardShell } from "./dashboard-shell";
+import { getCurrentAccount, UnauthorizedError } from "@/lib/auth/account";
+import { getAccountSubscriptionState } from "@/lib/subscriptions/guard";
 
-// Server layout whose only job is to declare "do not index" metadata
-// for the authed app. robots.ts already disallows these paths at the
-// crawler-level and middleware redirects unauthenticated visitors, so
-// this is belt-and-suspenders — but SEO-critical if a URL ever leaks
-// via a link shared externally.
 export const metadata: Metadata = {
   robots: {
     index: false,
@@ -19,10 +17,26 @@ export const metadata: Metadata = {
   },
 };
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  try {
+    const ctx = await getCurrentAccount();
+    const sub = await getAccountSubscriptionState(ctx.accountId);
+    if (
+      sub.effectiveStatus === "pending_payment" ||
+      sub.effectiveStatus === "suspended"
+    ) {
+      redirect("/subscription-required");
+    }
+  } catch (err) {
+    if (err instanceof UnauthorizedError) {
+      redirect("/login");
+    }
+    throw err;
+  }
+
   return <DashboardShell>{children}</DashboardShell>;
 }

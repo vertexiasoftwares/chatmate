@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
-import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { requireSubscribedAccount, toErrorResponse } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { getPhoneNumberHealth } from '@/lib/whatsapp/meta-api'
 import {
@@ -24,7 +24,7 @@ const EMPTY: Omit<PhoneHealth, 'state'> = {
 
 export async function GET() {
   try {
-    const { accountId, userId } = await getCurrentAccount()
+    const { accountId, userId } = await requireSubscribedAccount('feature_shared_inbox')
 
     const limit = checkRateLimit(`whatsapp-health:${userId}`, RATE_LIMITS.whatsappHealth)
     if (!limit.success) return rateLimitResponse(limit)

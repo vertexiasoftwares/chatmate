@@ -19,7 +19,7 @@
 
 import { NextResponse } from "next/server";
 
-import { requireRole, toErrorResponse } from "@/lib/auth/account";
+import { requireRole, requireSubscribedRole, toErrorResponse } from "@/lib/auth/account";
 import {
   clampExpiryDays,
   generateInviteToken,
@@ -169,7 +169,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const ctx = await requireRole("admin");
+    const ctx = await requireSubscribedRole("admin");
 
     // 30/min per user. The Members tab is a clicks-only UI so any
     // legitimate admin is far below this; the cap exists to keep
@@ -233,6 +233,12 @@ export async function POST(request: Request) {
       .single();
 
     if (error || !data) {
+      if (error?.code === "P0001") {
+        return NextResponse.json(
+          { error: error.message, code: "QUOTA_EXCEEDED" },
+          { status: 403 },
+        );
+      }
       console.error("[POST /api/account/invitations] insert error:", error);
       return NextResponse.json(
         { error: t('account.invitations.createFailed') },

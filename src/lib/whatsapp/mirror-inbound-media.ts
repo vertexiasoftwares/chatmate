@@ -1,4 +1,5 @@
 import { downloadMedia } from "./meta-api";
+import { supabaseAdmin } from "@/lib/flows/admin-client";
 import { extensionForMime } from "@/lib/media/filename";
 import { buildMediaPath, MEDIA_MAX_BYTES } from "@/lib/storage/upload-media";
 import { mediaProxyUrl } from "@/lib/storage/media-ref";
@@ -210,12 +211,30 @@ export async function mirrorInboundMedia(
     // `upsert: true` for that same reason: on the rare Meta redelivery
     // the second pass rewrites byte-identical content at the same key
     // instead of erroring or orphaning a duplicate.
+    const admin = supabaseAdmin();
+    const { data: resRow, error: resErr } = await admin.rpc("reserve_media_upload", {
+      p_account_id: accountId,
+      p_bucket_id: MIRROR_BUCKET,
+      p_object_path: path,
+      p_requested_bytes: buffer.length,
+    });
+    if (resErr || !resRow) {
+      console.warn(
+        `[mirror-media] skipped for ${mediaId}: media quota exceeded or subscription inactive`,
+      );
+      return null;
+    }
+
     const { error } = await storage.from(MIRROR_BUCKET).upload(path, buffer, {
       contentType: uploadType,
       cacheControl: "3600",
       upsert: true,
     });
     if (error) {
+      await admin.rpc("release_media_upload", {
+        p_reservation_id: resRow.id,
+        p_account_id: accountId,
+      });
       // Most likely a MIME outside the bucket's allow-list (migration
       // 039 covers what Meta realistically sends, but a document can be
       // any type at all). Log and let the caller keep the proxy URL.
@@ -225,6 +244,11 @@ export async function mirrorInboundMedia(
       );
       return null;
     }
+
+    await admin.rpc("commit_media_upload", {
+      p_reservation_id: resRow.id,
+      p_account_id: accountId,
+    });
 
     return mediaProxyUrl(MIRROR_BUCKET, path);
   } catch (error) {

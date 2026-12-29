@@ -21,7 +21,7 @@ import { NextResponse } from 'next/server';
 
 import {
   getCurrentAccount,
-  requireRole,
+  requireSubscribedRole,
   toErrorResponse,
 } from '@/lib/auth/account';
 import { generateApiKey } from '@/lib/api-keys/keys';
@@ -73,7 +73,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const ctx = await requireRole('admin');
+    const ctx = await requireSubscribedRole('admin', 'feature_developer_api');
 
     const limit = checkRateLimit(
       `admin:apiKeyCreate:${ctx.userId}`,

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requireSubscribedAccount, requireSubscribedRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { validateFlowForActivation } from '@/lib/flows/validate'
 import { MAX_FLOW_TIMEOUT_HOURS } from '@/lib/flows/types'
@@ -30,6 +30,11 @@ async function requireOwnership(
     }
   | { ok: false; status: number; body: { error: string } }
 > {
+  try {
+    await requireSubscribedAccount('feature_advanced_flows')
+  } catch (err) {
+    return { ok: false, status: 403, body: { error: err instanceof Error ? err.message : 'Subscription required' } }
+  }
   const supabase = await createClient()
   const {
     data: { user },
@@ -100,7 +105,7 @@ export async function PUT(
   // RLS, so the role must be enforced here (a viewer passes ownership).
   let accountId: string
   try {
-    accountId = (await requireRole('agent')).accountId
+    accountId = (await requireSubscribedRole('agent', 'feature_advanced_flows')).accountId
   } catch (err) {
     return toErrorResponse(err)
   }
@@ -253,7 +258,7 @@ export async function DELETE(
   // service-role client below bypasses the agent-gated flows_delete RLS.
   let accountId: string
   try {
-    accountId = (await requireRole('agent')).accountId
+    accountId = (await requireSubscribedRole('agent', 'feature_advanced_flows')).accountId
   } catch (err) {
     return toErrorResponse(err)
   }

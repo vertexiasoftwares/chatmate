@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requireSubscribedRole, toErrorResponse } from '@/lib/auth/account'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import type { AutomationTriggerType } from '@/types'
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   let accountId: string
   let userId: string
   try {
-    const ctx = await requireRole('agent')
+    const ctx = await requireSubscribedRole('agent', 'feature_basic_automations')
     accountId = ctx.accountId
     userId = ctx.userId
   } catch (err) {

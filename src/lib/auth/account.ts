@@ -31,6 +31,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { hasMinRole, isAccountRole, type AccountRole } from "./roles";
 import { getT } from "@/lib/i18n/translate";
+import { SubscriptionError, requireActiveSubscription, type FeatureKey } from "@/lib/subscriptions/guard";
+import { RateLimitUnavailableError } from "@/lib/rate-limit";
 
 const t = getT("LibErrors.auth");
 
@@ -70,6 +72,24 @@ export class ForbiddenError extends Error {
  * server internals out of the wire.
  */
 export function toErrorResponse(err: unknown): NextResponse {
+  if (err instanceof RateLimitUnavailableError) {
+    return NextResponse.json(
+      { error: err.message, code: "RATE_LIMIT_UNAVAILABLE" },
+      { status: 503, headers: { "Retry-After": String(err.retryAfterSeconds) } }
+    );
+  }
+  if (err instanceof SubscriptionError) {
+    return NextResponse.json(
+      {
+        error: err.message,
+        code: err.code,
+        subscription_status: err.subscriptionStatus,
+        plan_id: err.planId,
+        ...(err.feature ? { feature: err.feature } : {}),
+      },
+      { status: err.status }
+    );
+  }
   if (err instanceof UnauthorizedError || err instanceof ForbiddenError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
   }
@@ -189,5 +209,30 @@ export async function requireRole(min: AccountRole): Promise<AccountContext> {
       t("requiresRole", { min: t(`roleNames.${min}`) }),
     );
   }
+  return ctx;
+}
+
+/**
+ * Resolve the caller's account context and require an active subscription
+ * (plus an optional plan feature flag).
+ */
+export async function requireSubscribedAccount(
+  feature?: FeatureKey,
+): Promise<AccountContext> {
+  const ctx = await getCurrentAccount();
+  await requireActiveSubscription(ctx.accountId, feature);
+  return ctx;
+}
+
+/**
+ * Resolve the caller's account context, enforce a minimum role, and require
+ * an active subscription (plus an optional plan feature flag).
+ */
+export async function requireSubscribedRole(
+  min: AccountRole,
+  feature?: FeatureKey,
+): Promise<AccountContext> {
+  const ctx = await requireRole(min);
+  await requireActiveSubscription(ctx.accountId, feature);
   return ctx;
 }

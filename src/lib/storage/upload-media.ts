@@ -108,27 +108,57 @@ export async function uploadAccountMedia(
     throw new Error(t("upload.notSignedIn"));
   }
 
-  // Resolve account_id so the path is account-scoped (matches the
-  // bucket's RLS write policy from migration 020/023). User-scoped
-  // paths would be rejected.
-  const { data: profile, error: profileErr } = await supabase
-    .from("profiles")
-    .select("account_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (profileErr || !profile?.account_id) {
-    throw new Error(t("upload.accountUnresolved"));
+  const reserveRes = await fetch("/api/storage/reserve-upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      bucket,
+      fileName: file.name,
+      sizeBytes: file.size,
+    }),
+  });
+  const reserveJson = (await reserveRes.json().catch(() => ({}))) as {
+    reservationId?: string;
+    path?: string;
+    token?: string;
+    error?: string;
+  };
+  if (!reserveRes.ok || !reserveJson.reservationId || !reserveJson.path || !reserveJson.token) {
+    throw new Error(reserveJson.error || "Failed to reserve media upload quota");
   }
 
-  const path = buildMediaPath(profile.account_id as string, file.name);
-  const { error: upErr } = await supabase.storage.from(bucket).upload(path, file, {
-    cacheControl: "3600",
-    upsert: false,
-    contentType: file.type,
-  });
-  if (upErr) throw new Error(upErr.message);
+  const { reservationId, path, token } = reserveJson;
+  try {
+    const { error: upErr } = await supabase.storage
+      .from(bucket)
+      .uploadToSignedUrl(path, token, file, {
+        cacheControl: "3600",
+        contentType: file.type,
+      });
+    if (upErr) throw new Error(upErr.message);
 
-  return { mediaUrl: mediaProxyUrl(bucket, path), path };
+    const commitRes = await fetch("/api/storage/commit-upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reservationId }),
+    });
+    const commitJson = (await commitRes.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+    };
+    if (!commitRes.ok || !commitJson.ok) {
+      throw new Error(commitJson.error || "Failed to verify uploaded media");
+    }
+
+    return { mediaUrl: mediaProxyUrl(bucket, path), path };
+  } catch (err) {
+    await fetch("/api/storage/release-upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reservationId }),
+    }).catch(() => {});
+    throw err;
+  }
 }
 
 /**

@@ -33,8 +33,9 @@ import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { findActiveKeyByHash, touchLastUsed } from '@/lib/api-keys/store';
 import { hashApiKey, looksLikeApiKey } from '@/lib/api-keys/keys';
 import { hasScope, type ApiScope } from '@/lib/api-keys/scopes';
-import { forbidden, rateLimited, unauthorized } from '@/lib/api/v1/respond';
-import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { forbidden, rateLimited, unauthorized, ApiError } from '@/lib/api/v1/respond';
+import { checkRateLimitDistributed, RateLimitUnavailableError, RATE_LIMITS } from '@/lib/rate-limit';
+import { requireActiveSubscription, SubscriptionError } from '@/lib/subscriptions/guard';
 
 export interface ApiKeyContext {
   /** Discriminant — lets shared logic tell key auth from cookie auth. */
@@ -94,13 +95,32 @@ export async function requireApiKey(
 
   // Rate-limit per key, before the scope check, so an unauthorized-
   // scope caller still can't hammer the endpoint for free.
-  const limit = checkRateLimit(`apikey:${row.id}`, RATE_LIMITS.publicApi);
+  let limit;
+  try {
+    limit = await checkRateLimitDistributed(`apikey:${row.id}`, RATE_LIMITS.publicApi, true);
+  } catch (err) {
+    if (err instanceof RateLimitUnavailableError) {
+      throw new ApiError('unavailable', err.message, 503, {
+        'Retry-After': String(err.retryAfterSeconds),
+      });
+    }
+    throw err;
+  }
   if (!limit.success) {
     throw rateLimited(limit);
   }
 
   if (scope && !hasScope(row.scopes, scope)) {
     throw forbidden(`This API key is missing the '${scope}' scope`);
+  }
+
+  try {
+    await requireActiveSubscription(row.account_id, 'feature_developer_api');
+  } catch (err) {
+    if (err instanceof SubscriptionError) {
+      throw new ApiError('forbidden', `${err.code}: ${err.message}`, err.status);
+    }
+    throw err;
   }
 
   touchLastUsed(row.id, row.account_id);

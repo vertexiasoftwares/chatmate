@@ -1,8 +1,10 @@
-# wacrm — open-source WhatsApp CRM
+# ChatMate CRM by Vertexia
 
-> Free, MIT-licensed, self-hosted CRM for WhatsApp® — shared inbox,
-> contacts, sales pipelines, broadcasts, and no-code automations on the
-> official WhatsApp Business API. Fork it, brand it, host it.
+> Commercial multi-tenant WhatsApp Business CRM by **Vertexia** — shared inbox,
+> contacts, sales pipelines, broadcasts, AI assistant (BYOK), and no-code automations
+> on the official WhatsApp Business Cloud API.
+
+Based on the open-source MIT-licensed `wacrm` foundation (see [LICENSE](./LICENSE)).
 
 **[Install it in 15 minutes: setup guide](https://fabulacrm.tech/docs/getting-started?utm_source=github&utm_medium=readme)**
 

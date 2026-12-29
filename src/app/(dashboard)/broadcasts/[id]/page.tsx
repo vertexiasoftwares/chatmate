@@ -326,12 +326,26 @@ export default function BroadcastDetailPage() {
 
   const status = getBroadcastStatus(broadcast.status);
 
-  const pendingCount = recipients.filter((r) => r.status === 'pending').length;
+  const pendingCount = recipients.filter((r) => r.status === 'pending' || r.status === 'processing').length;
+  const skippedCount = (broadcast as { skipped_count?: number }).skipped_count ?? recipients.filter((r) => r.status === 'skipped').length;
+  const unconfirmedCount = (broadcast as { unconfirmed_count?: number }).unconfirmed_count ?? recipients.filter((r) => r.status === 'unconfirmed').length;
   const retryableCount = recipients.filter((r) => r.status === 'failed').length;
-  // A campaign whose tab went away sits in 'sending' with recipients
-  // still pending and nothing left to move them. Name that state rather
-  // than leaving a permanently pulsing "sending" badge.
   const isStalled = broadcast.status === 'sending' && pendingCount > 0;
+
+  const handleQueueControl = async (action: 'pause' | 'cancel' | 'resume') => {
+    const res = await fetch(`/api/whatsapp/broadcast/${broadcast.id}/control`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(j.error || `Failed to ${action} broadcast`);
+      return;
+    }
+    toast.success(`Broadcast ${action === 'resume' ? 'resumed' : action === 'pause' ? 'paused' : 'cancelled'}.`);
+    void fetchData();
+  };
 
   const funnelSteps: FunnelStep[] = [
     { label: t('stats.sent'), value: broadcast.sent_count, color: 'bg-primary' },
@@ -362,13 +376,32 @@ export default function BroadcastDetailPage() {
                 {tStatus(status.label)}
               </span>
             </div>
-            <div className="mt-1 flex items-center gap-3 text-sm text-muted-foreground">
+            <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <span>{t('template', { name: broadcast.template_name })}</span>
               <span>-</span>
               <span>
                 {t('createdAt', { date: new Date(broadcast.created_at).toLocaleDateString() })}
               </span>
+              {pendingCount > 0 && <span>· Queued/Processing: {pendingCount}</span>}
+              {skippedCount > 0 && <span>· Skipped: {skippedCount}</span>}
+              {unconfirmedCount > 0 && <span>· Unconfirmed: {unconfirmedCount}</span>}
             </div>
+            {(broadcast.status === 'sending' || broadcast.status === 'paused') && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {broadcast.status === 'sending' ? (
+                  <Button size="sm" variant="outline" onClick={() => void handleQueueControl('pause')}>
+                    Pause Queue
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={() => void handleQueueControl('resume')}>
+                    Resume Queue
+                  </Button>
+                )}
+                <Button size="sm" variant="destructive" onClick={() => void handleQueueControl('cancel')}>
+                  Cancel Remaining
+                </Button>
+              </div>
+            )}
           </div>
         </div>
 

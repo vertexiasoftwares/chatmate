@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requireSubscribedRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { decrypt } from '@/lib/whatsapp/encryption'
@@ -22,7 +22,7 @@ const t = getT('Api')
  */
 export async function POST(request: Request) {
   try {
-    const { accountId, userId } = await requireRole('admin')
+    const { accountId, userId } = await requireSubscribedRole('admin', 'feature_ai_assistant')
 
     const limit = checkRateLimit(`ai-test:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)

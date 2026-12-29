@@ -20,8 +20,10 @@
  * runtimes that don't keep timers alive across requests.
  */
 
+import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getT } from '@/lib/i18n/translate';
+import { supabaseAdmin } from '@/lib/flows/admin-client';
 
 const t = getT('LibErrors');
 
@@ -120,11 +122,60 @@ export function getClientIp(request: Request): string {
     if (!HEADER_NAME_PATTERN.test(trustedHeader)) return UNKNOWN_CLIENT_IP;
     return readClientIpHeader(request, trustedHeader) ?? UNKNOWN_CLIENT_IP;
   }
-  return (
-    readClientIpHeader(request, 'x-real-ip') ??
-    readClientIpHeader(request, 'x-forwarded-for') ??
-    UNKNOWN_CLIENT_IP
-  );
+  if (process.env.VERCEL === '1') {
+    return (
+      readClientIpHeader(request, 'x-vercel-forwarded-for') ??
+      readClientIpHeader(request, 'x-real-ip') ??
+      UNKNOWN_CLIENT_IP
+    );
+  }
+  return readClientIpHeader(request, 'x-real-ip') ?? UNKNOWN_CLIENT_IP;
+}
+
+export class RateLimitUnavailableError extends Error {
+  readonly status = 503 as const;
+  readonly retryAfterSeconds = 5 as const;
+  constructor(message = 'Shared rate limiter temporarily unavailable; retry shortly') {
+    super(message);
+    this.name = 'RateLimitUnavailableError';
+  }
+}
+
+/**
+ * Shared PostgreSQL-backed distributed rate limiter.
+ * Stores only SHA-256 hashes of keys.
+ * When `failClosed` is true (default for sensitive/resource-intensive
+ * endpoints), fails safely with `RateLimitUnavailableError` (503) rather
+ * than falling back to per-process memory.
+ */
+export async function checkRateLimitDistributed(
+  key: string,
+  { limit, windowMs }: RateLimitOptions,
+  failClosed = true,
+): Promise<RateLimitResult> {
+  try {
+    const keyHash = createHash('sha256').update(key).digest('hex');
+    const { data, error } = await supabaseAdmin().rpc('consume_rate_limit', {
+      p_key_hash: keyHash,
+      p_limit: limit,
+      p_window_ms: windowMs,
+    });
+    const row = Array.isArray(data) ? data[0] : data;
+    if (error || !row) {
+      if (failClosed) throw new RateLimitUnavailableError();
+      return checkRateLimit(key, { limit, windowMs });
+    }
+    return {
+      success: Boolean(row.allowed),
+      remaining: Number(row.remaining ?? 0),
+      reset: Number(row.reset_at_ms ?? Date.now() + windowMs),
+      limit,
+    };
+  } catch (err) {
+    if (err instanceof RateLimitUnavailableError) throw err;
+    if (failClosed) throw new RateLimitUnavailableError();
+    return checkRateLimit(key, { limit, windowMs });
+  }
 }
 
 export function rateLimitResponse(result: RateLimitResult): NextResponse {

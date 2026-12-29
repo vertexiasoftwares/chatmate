@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { requireRole, type AccountContext } from '@/lib/auth/account';
+import { requireSubscribedRole, type AccountContext } from '@/lib/auth/account';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import type { TemplatePayload } from '@/lib/whatsapp/template-validators';
 import {
@@ -33,7 +33,7 @@ export function isTemplatesDryRun(): boolean {
 export async function requireTemplateAdmin(): Promise<
   { ok: true; ctx: AccountContext } | Failure
 > {
-  const ctx = await requireRole('admin');
+  const ctx = await requireSubscribedRole('admin', 'feature_shared_inbox');
 
   const limit = checkRateLimit(
     `whatsapp-admin:${ctx.userId}`,

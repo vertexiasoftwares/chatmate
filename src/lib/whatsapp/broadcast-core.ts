@@ -28,6 +28,10 @@ import {
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
+import {
+  checkMarketingConsentForPhone,
+  isTemplatePromotional,
+} from '@/lib/whatsapp/consent';
 
 /** Thrown by createBroadcast on a caller-visible failure; route maps it. */
 export class BroadcastError extends Error {
@@ -222,6 +226,9 @@ export async function createBroadcast(
     }
   );
   if (createErr || !createdRows || createdRows.length === 0) {
+    if (createErr?.code === 'P0001' || createErr?.code === '42501') {
+      throw new BroadcastError('forbidden', createErr.message, 403);
+    }
     console.error('[broadcast-core] create broadcast error:', createErr);
     throw new BroadcastError('internal', 'Failed to create broadcast', 500);
   }
@@ -270,6 +277,27 @@ export async function deliverBroadcast(
   plan: BroadcastPlan
 ): Promise<void> {
   for (const recipient of plan.planned) {
+    if (isTemplatePromotional(plan.templateRow?.category)) {
+      const consent = await checkMarketingConsentForPhone(
+        db,
+        plan.accountId,
+        recipient.phone
+      );
+      if (!consent.allowed) {
+        await db
+          .from('broadcast_recipients')
+          .update({
+            status: 'failed',
+            error_message:
+              consent.reason === 'opted_out'
+                ? 'Skipped: recipient opted out'
+                : 'Skipped: missing marketing consent',
+          })
+          .eq('id', recipient.recipientRowId);
+        continue;
+      }
+    }
+
     const variants = phoneVariants(recipient.phone);
     let sentMessageId: string | null = null;
     let lastError: string | null = null;

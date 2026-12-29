@@ -38,6 +38,8 @@ function SignupPageInner() {
   const t = useTranslations("SignupPage");
 
   const [fullName, setFullName] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [businessPhone, setBusinessPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -83,6 +85,12 @@ function SignupPageInner() {
       options: {
         data: {
           full_name: fullName,
+          ...(inviteToken
+            ? {}
+            : {
+                business_name: businessName.trim(),
+                business_phone: businessPhone.trim(),
+              }),
         },
         emailRedirectTo,
       },
@@ -139,22 +147,63 @@ function SignupPageInner() {
     );
   }
 
+  if (process.env.NEXT_PUBLIC_INTERNAL_SIGNUP_ONLY === "true" && !inviteToken) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <Card className="w-full max-w-md border-border bg-card">
+          <CardHeader className="items-center text-center">
+            <div className="mb-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-primary/10">
+              <img
+                src="/vertexia-logo.jpg"
+                alt="ChatMate CRM"
+                className="h-12 w-12 object-cover"
+              />
+            </div>
+            <CardTitle className="text-xl text-foreground">
+              Internal Testing Only
+            </CardTitle>
+            <CardDescription className="text-muted-foreground">
+              Public self-registration is disabled on this ChatMate CRM internal test environment. Use a provisioned test account or an authorized workspace invitation link.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Link href="/login">
+              <Button className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
+                {t("signIn")}
+              </Button>
+            </Link>
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              ChatMate CRM by Vertexia ·{" "}
+              <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
+                Privacy Policy
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+          <div className="mb-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-primary/10">
             {inviteToken ? (
               <UsersRound className="h-6 w-6 text-primary" />
             ) : (
-              <MessageSquare className="h-6 w-6 text-primary" />
+              <img
+                src="/vertexia-logo.jpg"
+                alt="ChatMate CRM"
+                className="h-12 w-12 object-cover"
+              />
             )}
           </div>
           <CardTitle className="text-xl text-foreground">
-            {inviteToken ? t("titleJoin") : t("title")}
+            {inviteToken ? t("titleJoin") : "Create your ChatMate CRM account"}
           </CardTitle>
           <CardDescription className="text-muted-foreground">
-            {inviteToken ? t("descJoin") : t("desc")}
+            {inviteToken ? t("descJoin") : "ChatMate CRM by Vertexia — start your business workspace"}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -179,6 +228,40 @@ function SignupPageInner() {
                 className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
               />
             </div>
+
+            {!inviteToken && (
+              <>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="businessName" className="text-muted-foreground">
+                    Business name
+                  </Label>
+                  <Input
+                    id="businessName"
+                    type="text"
+                    placeholder="Acme Traders"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    required
+                    className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="businessPhone" className="text-muted-foreground">
+                    Business phone number
+                  </Label>
+                  <Input
+                    id="businessPhone"
+                    type="tel"
+                    placeholder="+92 300 1234567"
+                    value={businessPhone}
+                    onChange={(e) => setBusinessPhone(e.target.value)}
+                    required
+                    className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
+                  />
+                </div>
+              </>
+            )}
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="email" className="text-muted-foreground">
@@ -245,6 +328,12 @@ function SignupPageInner() {
               className="text-primary hover:text-primary/80"
             >
               {t("signIn")}
+            </Link>
+          </p>
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            ChatMate CRM by Vertexia ·{" "}
+            <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
+              Privacy Policy
             </Link>
           </p>
         </CardContent>

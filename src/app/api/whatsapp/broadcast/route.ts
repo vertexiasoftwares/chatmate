@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requireSubscribedRole, toErrorResponse } from '@/lib/auth/account'
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder'
@@ -12,11 +12,15 @@ import {
   isRecipientNotAllowedError,
 } from '@/lib/whatsapp/phone-utils'
 import {
-  checkRateLimit,
+  checkRateLimitDistributed,
   rateLimitResponse,
   RATE_LIMITS,
 } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
+import {
+  checkMarketingConsentForPhone,
+  isTemplatePromotional,
+} from '@/lib/whatsapp/consent'
 
 const t = getT('Api')
 
@@ -76,12 +80,12 @@ export async function POST(request: Request) {
     // to arbitrary phone numbers from the account's WhatsApp number.
     // Nothing about that is recoverable after the fact, so the check has
     // to happen here.
-    const { supabase, accountId, userId } = await requireRole('agent')
+    const { supabase, accountId, userId } = await requireSubscribedRole('agent', 'feature_shared_inbox')
 
     // Per-user broadcast budget. Note: this limits how often a user
     // can *start* a campaign, not how many messages go out inside
     // one — the fan-out loop below runs without additional gating.
-    const limit = checkRateLimit(`broadcast:${userId}`, RATE_LIMITS.broadcast)
+    const limit = await checkRateLimitDistributed(`broadcast:${userId}`, RATE_LIMITS.broadcast)
     if (!limit.success) {
       return rateLimitResponse(limit)
     }
@@ -179,6 +183,26 @@ export async function POST(request: Request) {
         })
         failedCount++
         continue
+      }
+
+      if (isTemplatePromotional(templateRow?.category)) {
+        const consent = await checkMarketingConsentForPhone(
+          supabase,
+          accountId,
+          sanitized,
+        )
+        if (!consent.allowed) {
+          results.push({
+            phone: recipient.phone,
+            status: 'failed',
+            error:
+              consent.reason === 'opted_out'
+                ? 'Skipped: recipient opted out'
+                : 'Skipped: missing marketing consent',
+          })
+          failedCount++
+          continue
+        }
       }
 
       // Retry with phone variants on "not in allowed list" so numbers

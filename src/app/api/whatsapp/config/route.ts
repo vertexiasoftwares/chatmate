@@ -3,7 +3,8 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import {
   ForbiddenError,
   UnauthorizedError,
-  requireRole,
+  requireSubscribedAccount,
+  requireSubscribedRole,
   toErrorResponse,
 } from '@/lib/auth/account'
 import {
@@ -83,21 +84,7 @@ function metaFailure(err: unknown, step: MetaConnectStep, ctx: MetaErrorContext)
  */
 export async function GET() {
   try {
-    const session = await getSessionUser()
-    if (!session.ok) return session.response
-    const { supabase, user } = session
-
-    const accountId = await resolveProfileAccountId(supabase, user.id)
-    if (!accountId) {
-      return NextResponse.json(
-        {
-          connected: false,
-          reason: 'no_account',
-          message: t('common.profileNotLinked'),
-        },
-        { status: 200 },
-      )
-    }
+    const { accountId } = await requireSubscribedAccount('feature_shared_inbox')
 
     const { data: config, error: configError } = await supabaseAdmin()
       .from('whatsapp_config')
@@ -230,7 +217,7 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   try {
-    const { accountId, userId } = await requireRole('admin')
+    const { accountId, userId } = await requireSubscribedRole('admin', 'feature_shared_inbox')
 
     const limit = checkRateLimit(`whatsapp-admin:${userId}`, RATE_LIMITS.whatsappAdmin)
     if (!limit.success) return rateLimitResponse(limit)
@@ -561,7 +548,7 @@ export async function POST(request: Request) {
  */
 export async function DELETE() {
   try {
-    const { supabase, accountId } = await requireRole('admin')
+    const { supabase, accountId } = await requireSubscribedRole('admin', 'feature_shared_inbox')
 
     const { error: deleteError } = await supabase
       .from('whatsapp_config')

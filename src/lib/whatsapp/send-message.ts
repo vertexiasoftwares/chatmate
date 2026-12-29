@@ -49,6 +49,10 @@ import {
   templateContentText,
   templateHeaderMediaUrl,
 } from '@/lib/whatsapp/template-body';
+import {
+  checkMarketingConsentForPhone,
+  isTemplatePromotional,
+} from '@/lib/whatsapp/consent';
 
 export const MEDIA_KINDS = ['image', 'video', 'document', 'audio'] as const;
 export const VALID_MESSAGE_TYPES = [
@@ -341,6 +345,20 @@ export async function sendMessageToConversation(
     }
     templateRow = resolved.row;
     sendLanguage = resolved.language;
+
+    if (isTemplatePromotional(templateRow?.category)) {
+      const targetPhone = contact.phone ?? '';
+      const consent = await checkMarketingConsentForPhone(db, accountId, targetPhone);
+      if (!consent.allowed) {
+        throw new SendMessageError(
+          'forbidden',
+          consent.reason === 'opted_out'
+            ? 'Recipient has opted out of marketing messages'
+            : 'Recipient lacks verified marketing opt-in consent',
+          403
+        );
+      }
+    }
   }
 
   const attempt = async (phone: string): Promise<string> => {

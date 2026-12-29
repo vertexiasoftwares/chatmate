@@ -77,9 +77,14 @@ function LoginPageInner() {
     // back to /login — which looks like the page "just refreshing"
     // instead of signing in (issue #365). Mirrors the deliberate full
     // reload the invite-accept flow already uses in join/[token].
+    const nextParam = searchParams.get("next");
+    const safeNext =
+      nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+        ? nextParam
+        : "/dashboard";
     const destination = inviteToken
       ? `/join/${encodeURIComponent(inviteToken)}`
-      : "/dashboard";
+      : safeNext;
     window.location.href = destination;
   };
 
@@ -87,11 +92,15 @@ function LoginPageInner() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+          <div className="mb-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-primary/10">
             {inviteToken ? (
               <UsersRound className="h-6 w-6 text-primary" />
             ) : (
-              <MessageSquare className="h-6 w-6 text-primary" />
+              <img
+                src="/vertexia-logo.jpg"
+                alt="ChatMate CRM"
+                className="h-12 w-12 object-cover"
+              />
             )}
           </div>
           <CardTitle className="text-xl text-foreground">
@@ -173,6 +182,12 @@ function LoginPageInner() {
               className="text-primary hover:text-primary/80"
             >
               {t('createAccount')}
+            </Link>
+          </p>
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            ChatMate CRM by Vertexia ·{" "}
+            <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
+              Privacy Policy
             </Link>
           </p>
         </CardContent>

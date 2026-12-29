@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { requireSubscribedAccount, toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -24,6 +25,12 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params
+
+  try {
+    await requireSubscribedAccount('feature_advanced_flows')
+  } catch (err) {
+    return toErrorResponse(err)
+  }
 
   const supabase = await createClient()
   const {

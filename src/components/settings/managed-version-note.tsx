@@ -24,37 +24,5 @@ function subscribeToStorage(onChange: () => void) {
 }
 
 export function ManagedVersionNote() {
-  const t = useTranslations('Settings.overview');
-  const wasDismissed = useSyncExternalStore(subscribeToStorage, readDismissed, () => true);
-  const [justDismissed, setJustDismissed] = useState(false);
-
-  if (wasDismissed || justDismissed) return null;
-
-  function dismiss() {
-    setJustDismissed(true);
-    try {
-      localStorage.setItem(DISMISSED_KEY, 'true');
-    } catch {
-      return;
-    }
-  }
-
-  return (
-    <div className="mt-6 flex items-center gap-3 text-sm text-muted-foreground">
-      <p className="min-w-0 flex-1">
-        {t('managedVersion')}{' '}
-        <a
-          href={MOVE_GUIDE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-foreground underline underline-offset-4 hover:no-underline"
-        >
-          {t('managedVersionLink')}
-        </a>
-      </p>
-      <Button variant="ghost" size="icon-sm" onClick={dismiss} aria-label={t('hideManagedVersion')}>
-        <X />
-      </Button>
-    </div>
-  );
+  return null;
 }

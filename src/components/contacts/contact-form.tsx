@@ -56,6 +56,9 @@ export function ContactForm({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
+  const [consentStatus, setConsentStatus] = useState<'unknown' | 'opted_in' | 'opted_out'>('unknown');
+  const [consentSource, setConsentSource] = useState('');
+  const [savingConsent, setSavingConsent] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // Duplicate-phone detection for NEW contacts. `exact` (same digits)
@@ -77,6 +80,9 @@ export function ContactForm({
       setPhone(contact?.phone ?? '');
       setEmail(contact?.email ?? '');
       setCompany(contact?.company ?? '');
+      const cs = (contact as { marketing_consent_status?: string } | null)?.marketing_consent_status;
+      setConsentStatus(cs === 'opted_in' || cs === 'opted_out' ? cs : 'unknown');
+      setConsentSource('');
       setSelectedTagIds(contactTags.map((ct) => ct.tag_id));
       setDupMatch(null);
       fetchTags();
@@ -374,6 +380,63 @@ export function ContactForm({
               </div>
             )}
           </div>
+
+          {isEdit && contact?.id && (
+            <div className="space-y-2 rounded-md border border-border bg-muted/30 p-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-foreground">Marketing Consent</span>
+                <Badge
+                  variant={
+                    consentStatus === 'opted_in'
+                      ? 'default'
+                      : consentStatus === 'opted_out'
+                        ? 'destructive'
+                        : 'secondary'
+                  }
+                >
+                  {consentStatus.replace('_', ' ')}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  placeholder="Consent evidence / source (e.g. Web form 2026-12)"
+                  value={consentSource}
+                  onChange={(e) => setConsentSource(e.target.value)}
+                  className="h-8 flex-1 text-xs"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={savingConsent || consentSource.trim().length < 3}
+                  onClick={async () => {
+                    setSavingConsent(true);
+                    try {
+                      const next = consentStatus === 'opted_in' ? 'opted_out' : 'opted_in';
+                      const r = await fetch(`/api/contacts/${contact.id}/consent`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: next, source: consentSource.trim() }),
+                      });
+                      const j = await r.json();
+                      if (!r.ok) {
+                        toast.error(j.error || 'Failed to update consent');
+                        return;
+                      }
+                      setConsentStatus(next);
+                      setConsentSource('');
+                      toast.success(`Marketing consent updated to ${next.replace('_', ' ')}.`);
+                      onSaved();
+                    } finally {
+                      setSavingConsent(false);
+                    }
+                  }}
+                >
+                  {consentStatus === 'opted_in' ? 'Mark Opted Out' : 'Record Opt-In'}
+                </Button>
+              </div>
+            </div>
+          )}
 
           <DialogFooter className="bg-popover border-border">
             <Button
