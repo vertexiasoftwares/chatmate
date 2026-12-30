@@ -2513,6 +2513,7 @@
     "description": "ChatMate CRM by Vertexia — multi-tenant WhatsApp Business CRM."
   },
   "Currency": {
+    "PKR": "Pakistani Rupee",
     "USD": "US Dollar",
     "EUR": "Euro",
     "GBP": "British Pound",

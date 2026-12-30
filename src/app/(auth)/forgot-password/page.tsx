@@ -5,16 +5,12 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { MessageSquare, CheckCircle, ArrowLeft } from "lucide-react";
+  AuthInputShell,
+  AuthSplitLayout,
+} from "@/components/auth/auth-split-layout";
+import { ArrowLeft, CheckCircle, Loader2, Mail } from "lucide-react";
 
 export default function ForgotPasswordPage() {
   const t = useTranslations("ForgotPasswordPage");
@@ -32,8 +28,7 @@ export default function ForgotPasswordPage() {
     // The emailed link returns to /auth/callback, which exchanges it
     // for a recovery session and forwards to /reset-password (issue
     // #592). Supabase must allow this origin under Authentication →
-    // URL Configuration → Redirect URLs, or it silently falls back to
-    // its Site URL; see docs/auth-emails.md.
+    // URL Configuration → Redirect URLs; see docs/auth-emails.md.
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
     });
@@ -50,96 +45,90 @@ export default function ForgotPasswordPage() {
 
   if (success) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <Card className="w-full max-w-md border-border bg-card">
-          <CardHeader className="items-center text-center">
-            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-              <CheckCircle className="h-6 w-6 text-primary" />
-            </div>
-            <CardTitle className="text-xl text-foreground">
-              {t("checkEmailTitle")}
-            </CardTitle>
-            <CardDescription className="text-muted-foreground">
-              {t.rich("checkEmailDesc", {
-                email,
-                strong: (chunks) => (
-                  <span className="text-foreground">{chunks}</span>
-                ),
-              })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/login">
-              <Button
-                variant="outline"
-                className="w-full border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                {t("backToSignIn")}
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthSplitLayout
+        title={t("checkEmailTitle")}
+        subtitle="Follow the secure link we sent to reset your password."
+      >
+        <div className="auth-stagger-2 rounded-2xl border border-[#7C3AED]/20 bg-[#F6F5F9] p-6">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#7C3AED]">
+            <CheckCircle className="h-6 w-6" />
+          </div>
+          <p className="text-sm text-zinc-600 leading-relaxed">
+            {t.rich("checkEmailDesc", {
+              email,
+              strong: (chunks) => (
+                <span className="font-semibold text-[#18181B]">{chunks}</span>
+              ),
+            })}
+          </p>
+        </div>
+
+        <div className="auth-stagger-3 mt-6">
+          <Link href="/login">
+            <Button
+              variant="outline"
+              className="h-12 w-full rounded-xl border-zinc-200 bg-white text-sm font-semibold text-[#18181B] hover:bg-[#F6F5F9]"
+            >
+              {t("backToSignIn")}
+            </Button>
+          </Link>
+        </div>
+      </AuthSplitLayout>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-md border-border bg-card">
-        <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-primary/10">
-            <img
-              src="/vertexia-logo.jpg"
-              alt="ChatMate CRM"
-              className="h-12 w-12 object-cover"
-            />
+    <AuthSplitLayout title={t("title")} subtitle={t("desc")}>
+      <form onSubmit={handleReset} className="flex flex-col gap-4">
+        {error && (
+          <div className="auth-stagger-1 rounded-xl border border-red-500/25 bg-red-50 px-4 py-3 text-sm text-red-600">
+            {error}
           </div>
-          <CardTitle className="text-xl text-foreground">{t("title")}</CardTitle>
-          <CardDescription className="text-muted-foreground">
-            {t("desc")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleReset} className="flex flex-col gap-4">
-            {error && (
-              <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                {error}
-              </div>
-            )}
+        )}
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email" className="text-muted-foreground">
-                {t("emailLabel")}
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder={t("emailPlaceholder")}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
-              />
-            </div>
+        <div className="auth-stagger-2 flex flex-col gap-1.5">
+          <Label htmlFor="email" className="text-xs font-medium text-zinc-600">
+            {t("emailLabel")}
+          </Label>
+          <AuthInputShell icon={<Mail className="h-4 w-4" />}>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder={t("emailPlaceholder")}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="w-full bg-transparent text-sm text-[#18181B] placeholder:text-zinc-400 focus:outline-none"
+            />
+          </AuthInputShell>
+        </div>
 
-            <Button
-              type="submit"
-              disabled={loading}
-              className="mt-2 h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-            >
-              {loading ? t("sending") : t("sendLink")}
-            </Button>
-          </form>
-
-          <Link
-            href="/login"
-            className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        <div className="auth-stagger-3 pt-1">
+          <Button
+            type="submit"
+            disabled={loading}
+            className="h-12 w-full rounded-xl bg-[#7C3AED] text-sm font-semibold text-white shadow-md shadow-[#7C3AED]/20 transition-all duration-150 hover:bg-[#6D28D9] active:scale-[0.985] disabled:opacity-60"
           >
-            <ArrowLeft className="h-4 w-4" />
-            {t("backToSignIn")}
-          </Link>
-        </CardContent>
-      </Card>
-    </div>
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t("sending")}
+              </span>
+            ) : (
+              t("sendLink")
+            )}
+          </Button>
+        </div>
+      </form>
+
+      <Link
+        href="/login"
+        className="auth-stagger-4 mt-6 flex items-center justify-center gap-2 text-sm font-medium text-zinc-500 hover:text-[#7C3AED] transition-colors"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        {t("backToSignIn")}
+      </Link>
+    </AuthSplitLayout>
   );
 }

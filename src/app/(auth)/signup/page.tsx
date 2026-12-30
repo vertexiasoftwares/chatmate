@@ -6,16 +6,21 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { MessageSquare, CheckCircle, UsersRound } from "lucide-react";
+  AuthInputShell,
+  AuthPasswordField,
+  AuthSplitLayout,
+} from "@/components/auth/auth-split-layout";
+import {
+  Building2,
+  CheckCircle,
+  Loader2,
+  Lock,
+  Mail,
+  Phone,
+  User,
+} from "lucide-react";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless wrapped in Suspense — same pattern as /login.
@@ -65,15 +70,8 @@ function SignupPageInner() {
     setLoading(true);
 
     // Always name our own origin as the place the confirmation link
-    // returns to. Previously this was left unset unless an invite was
-    // involved, so Supabase fell back to its Site URL — which on a
-    // freshly-created or self-hosted project is `http://localhost:3000`
-    // (issue #595) — and even when the Site URL was right the link
-    // landed on `/` with an unexchanged `?code=`, so the user had to
-    // sign in again after verifying. /auth/callback exchanges the link
-    // for a session and forwards to `next` (issue #592). Supabase still
-    // has to allow this origin under Authentication → URL Configuration
-    // → Redirect URLs; see docs/auth-emails.md.
+    // returns to. /auth/callback exchanges the link for a session and
+    // forwards to `next`.
     const next = inviteToken
       ? `/join/${encodeURIComponent(inviteToken)}`
       : "/dashboard";
@@ -108,236 +106,230 @@ function SignupPageInner() {
 
   if (success) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <Card className="w-full max-w-md border-border bg-card">
-          <CardHeader className="items-center text-center">
-            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-              <CheckCircle className="h-6 w-6 text-primary" />
-            </div>
-            <CardTitle className="text-xl text-foreground">
-              {t("checkEmailTitle")}
-            </CardTitle>
-            <CardDescription className="text-muted-foreground">
-              {t.rich("checkEmailDesc", {
-                email,
-                strong: (chunks) => (
-                  <span className="text-foreground">{chunks}</span>
-                ),
-              })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link
-              href={
-                inviteToken
-                  ? `/login?invite=${encodeURIComponent(inviteToken)}`
-                  : "/login"
-              }
+      <AuthSplitLayout
+        title={t("checkEmailTitle")}
+        subtitle={
+          inviteToken
+            ? "Check your inbox to verify your email and join your team."
+            : "Verify your email address to activate your ChatMate CRM workspace."
+        }
+      >
+        <div className="auth-stagger-2 rounded-2xl border border-[#7C3AED]/20 bg-[#F6F5F9] p-6">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[#7C3AED]/10 text-[#7C3AED]">
+            <CheckCircle className="h-6 w-6" />
+          </div>
+          <p className="text-sm text-zinc-600 leading-relaxed">
+            {t.rich("checkEmailDesc", {
+              email,
+              strong: (chunks) => (
+                <span className="font-semibold text-[#18181B]">{chunks}</span>
+              ),
+            })}
+          </p>
+        </div>
+
+        <div className="auth-stagger-3 mt-6">
+          <Link
+            href={
+              inviteToken
+                ? `/login?invite=${encodeURIComponent(inviteToken)}`
+                : "/login"
+            }
+          >
+            <Button
+              variant="outline"
+              className="h-12 w-full rounded-xl border-zinc-200 bg-white text-sm font-semibold text-[#18181B] hover:bg-[#F6F5F9]"
             >
-              <Button
-                variant="outline"
-                className="w-full border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                {t("backToSignIn")}
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+              {t("backToSignIn")}
+            </Button>
+          </Link>
+        </div>
+      </AuthSplitLayout>
     );
   }
 
   if (process.env.NEXT_PUBLIC_INTERNAL_SIGNUP_ONLY === "true" && !inviteToken) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <Card className="w-full max-w-md border-border bg-card">
-          <CardHeader className="items-center text-center">
-            <div className="mb-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-primary/10">
-              <img
-                src="/vertexia-logo.jpg"
-                alt="ChatMate CRM"
-                className="h-12 w-12 object-cover"
-              />
-            </div>
-            <CardTitle className="text-xl text-foreground">
-              Internal Testing Only
-            </CardTitle>
-            <CardDescription className="text-muted-foreground">
-              Public self-registration is disabled on this ChatMate CRM internal test environment. Use a provisioned test account or an authorized workspace invitation link.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <Link href="/login">
-              <Button className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
-                {t("signIn")}
-              </Button>
-            </Link>
-            <p className="mt-2 text-center text-xs text-muted-foreground">
-              ChatMate CRM by Vertexia ·{" "}
-              <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
-                Privacy Policy
-              </Link>
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthSplitLayout
+        title="Internal Testing Only"
+        subtitle="Public self-registration is disabled on this ChatMate CRM internal test environment."
+        badge="Controlled Access"
+      >
+        <div className="auth-stagger-2 rounded-2xl border border-[#7C3AED]/20 bg-[#F6F5F9] p-5 text-sm text-zinc-600 leading-relaxed">
+          Use a provisioned test account or an authorized workspace invitation link to access ChatMate CRM.
+        </div>
+
+        <div className="auth-stagger-3 mt-6">
+          <Link href="/login">
+            <Button className="h-12 w-full rounded-xl bg-[#7C3AED] text-sm font-semibold text-white shadow-md shadow-[#7C3AED]/20 transition-all duration-150 hover:bg-[#6D28D9] active:scale-[0.985]">
+              {t("signIn")}
+            </Button>
+          </Link>
+        </div>
+      </AuthSplitLayout>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-md border-border bg-card">
-        <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-primary/10">
-            {inviteToken ? (
-              <UsersRound className="h-6 w-6 text-primary" />
-            ) : (
-              <img
-                src="/vertexia-logo.jpg"
-                alt="ChatMate CRM"
-                className="h-12 w-12 object-cover"
-              />
-            )}
+    <AuthSplitLayout
+      title={inviteToken ? t("titleJoin") : "Create your account"}
+      subtitle={
+        inviteToken
+          ? t("descJoin")
+          : "Start your ChatMate CRM by Vertexia workspace"
+      }
+      badge={inviteToken ? "Team Invitation" : undefined}
+    >
+      <form onSubmit={handleSignup} className="flex flex-col gap-3">
+        {error && (
+          <div className="auth-stagger-1 rounded-xl border border-red-500/25 bg-red-50 px-4 py-3 text-sm text-red-600">
+            {error}
           </div>
-          <CardTitle className="text-xl text-foreground">
-            {inviteToken ? t("titleJoin") : "Create your ChatMate CRM account"}
-          </CardTitle>
-          <CardDescription className="text-muted-foreground">
-            {inviteToken ? t("descJoin") : "ChatMate CRM by Vertexia — start your business workspace"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSignup} className="flex flex-col gap-4">
-            {error && (
-              <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                {error}
-              </div>
+        )}
+
+        <div className="auth-stagger-2 flex flex-col gap-1.5">
+          <Label htmlFor="fullName" className="text-xs font-medium text-zinc-600">
+            {t("fullNameLabel")}
+          </Label>
+          <AuthInputShell icon={<User className="h-4 w-4" />}>
+            <input
+              id="fullName"
+              type="text"
+              placeholder={t("fullNamePlaceholder")}
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+              className="w-full bg-transparent text-sm text-[#18181B] placeholder:text-zinc-400 focus:outline-none"
+            />
+          </AuthInputShell>
+        </div>
+
+        {!inviteToken && (
+          <div className="auth-stagger-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="businessName"
+                className="text-xs font-medium text-zinc-600"
+              >
+                Business name
+              </Label>
+              <AuthInputShell icon={<Building2 className="h-4 w-4" />}>
+                <input
+                  id="businessName"
+                  type="text"
+                  placeholder="Acme Retail Pvt Ltd"
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  required
+                  className="w-full bg-transparent text-sm text-[#18181B] placeholder:text-zinc-400 focus:outline-none"
+                />
+              </AuthInputShell>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="businessPhone"
+                className="text-xs font-medium text-zinc-600"
+              >
+                Business phone
+              </Label>
+              <AuthInputShell icon={<Phone className="h-4 w-4" />}>
+                <input
+                  id="businessPhone"
+                  type="tel"
+                  placeholder="+92 300 1234567"
+                  value={businessPhone}
+                  onChange={(e) => setBusinessPhone(e.target.value)}
+                  required
+                  className="w-full bg-transparent text-sm text-[#18181B] placeholder:text-zinc-400 focus:outline-none"
+                />
+              </AuthInputShell>
+            </div>
+          </div>
+        )}
+
+        <div className="auth-stagger-3 flex flex-col gap-1.5">
+          <Label htmlFor="email" className="text-xs font-medium text-zinc-600">
+            {t("emailLabel")}
+          </Label>
+          <AuthInputShell icon={<Mail className="h-4 w-4" />}>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder={t("emailPlaceholder")}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="w-full bg-transparent text-sm text-[#18181B] placeholder:text-zinc-400 focus:outline-none"
+            />
+          </AuthInputShell>
+        </div>
+
+        <div className="auth-stagger-3 flex flex-col gap-1.5">
+          <Label htmlFor="password" className="text-xs font-medium text-zinc-600">
+            {t("passwordLabel")}
+          </Label>
+          <AuthPasswordField
+            id="password"
+            autoComplete="new-password"
+            placeholder={t("passwordPlaceholder")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            icon={<Lock className="h-4 w-4" />}
+          />
+        </div>
+
+        <div className="auth-stagger-4 flex flex-col gap-1.5">
+          <Label
+            htmlFor="confirmPassword"
+            className="text-xs font-medium text-zinc-600"
+          >
+            {t("confirmPasswordLabel")}
+          </Label>
+          <AuthPasswordField
+            id="confirmPassword"
+            autoComplete="new-password"
+            placeholder={t("confirmPasswordPlaceholder")}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            icon={<Lock className="h-4 w-4" />}
+          />
+        </div>
+
+        <div className="auth-stagger-4 pt-1">
+          <Button
+            type="submit"
+            disabled={loading}
+            className="h-11 w-full rounded-xl bg-[#7C3AED] text-sm font-semibold text-white shadow-md shadow-[#7C3AED]/20 transition-all duration-150 hover:bg-[#6D28D9] active:scale-[0.985] disabled:opacity-60"
+          >
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t("creating")}
+              </span>
+            ) : (
+              t("submit")
             )}
+          </Button>
+        </div>
+      </form>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="fullName" className="text-muted-foreground">
-                {t("fullNameLabel")}
-              </Label>
-              <Input
-                id="fullName"
-                type="text"
-                placeholder={t("fullNamePlaceholder")}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
-              />
-            </div>
-
-            {!inviteToken && (
-              <>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="businessName" className="text-muted-foreground">
-                    Business name
-                  </Label>
-                  <Input
-                    id="businessName"
-                    type="text"
-                    placeholder="Acme Traders"
-                    value={businessName}
-                    onChange={(e) => setBusinessName(e.target.value)}
-                    required
-                    className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="businessPhone" className="text-muted-foreground">
-                    Business phone number
-                  </Label>
-                  <Input
-                    id="businessPhone"
-                    type="tel"
-                    placeholder="+92 300 1234567"
-                    value={businessPhone}
-                    onChange={(e) => setBusinessPhone(e.target.value)}
-                    required
-                    className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
-                  />
-                </div>
-              </>
-            )}
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email" className="text-muted-foreground">
-                {t("emailLabel")}
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder={t("emailPlaceholder")}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="password" className="text-muted-foreground">
-                {t("passwordLabel")}
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder={t("passwordPlaceholder")}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="confirmPassword" className="text-muted-foreground">
-                {t("confirmPasswordLabel")}
-              </Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder={t("confirmPasswordPlaceholder")}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
-              />
-            </div>
-
-            <Button
-              type="submit"
-              disabled={loading}
-              className="mt-2 h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-            >
-              {loading ? t("creating") : t("submit")}
-            </Button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            {t("haveAccount")}{" "}
-            <Link
-              href={
-                inviteToken
-                  ? `/login?invite=${encodeURIComponent(inviteToken)}`
-                  : "/login"
-              }
-              className="text-primary hover:text-primary/80"
-            >
-              {t("signIn")}
-            </Link>
-          </p>
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            ChatMate CRM by Vertexia ·{" "}
-            <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
-              Privacy Policy
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+      <p className="auth-stagger-5 mt-4 text-center text-sm text-zinc-500">
+        {t("haveAccount")}{" "}
+        <Link
+          href={
+            inviteToken
+              ? `/login?invite=${encodeURIComponent(inviteToken)}`
+              : "/login"
+          }
+          className="font-semibold text-[#7C3AED] hover:text-[#4C1D95] transition-colors"
+        >
+          {t("signIn")}
+        </Link>
+      </p>
+    </AuthSplitLayout>
   );
 }

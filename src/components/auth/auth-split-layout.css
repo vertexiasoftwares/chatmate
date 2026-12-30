@@ -1,0 +1,158 @@
+/* ============================================================
+ * ChatMate CRM Auth Split-Screen Entrance Animations
+ *
+ * Sequence:
+ * 1. Large purple background sweeps/scales smoothly into view first.
+ * 2. Brand logo, heading, and right-panel form reveal with staggered
+ *    fade + slide transitions.
+ * 3. Decorative purple circles start outside the visible screen and
+ *    glide smoothly from their respective side/bottom edges into place.
+ *
+ * No continuous distracting motion, no layout shifts, and full
+ * prefers-reduced-motion support.
+ * ============================================================ */
+
+@keyframes authBgReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(-4%, -4%, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes authBrandReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes authOrbFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-135%, 35%, 0) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes authOrbFromBottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 150%, 0) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes authOrbFromRight {
+  from {
+    opacity: 0;
+    transform: translate3d(135%, 135%, 0) scale(0.92);
+  }
+  to {
+    opacity: 0.92;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes authPanelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes authFieldUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.auth-bg-gradient {
+  background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 55%, #6d28d9 100%);
+  animation: authBgReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-brand-enter {
+  animation: authBrandReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.auth-brand-copy-enter {
+  animation: authBrandReveal 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+}
+
+.auth-orb-enter-left {
+  animation: authOrbFromLeft 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
+}
+
+.auth-orb-enter-bottom {
+  animation: authOrbFromBottom 0.74s cubic-bezier(0.22, 1, 0.36, 1) 0.34s both;
+}
+
+.auth-orb-enter-right {
+  animation: authOrbFromRight 0.74s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+
+.auth-panel-enter {
+  animation: authPanelEnter 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.auth-stagger-1 {
+  animation: authFieldUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.auth-stagger-2 {
+  animation: authFieldUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.23s both;
+}
+
+.auth-stagger-3 {
+  animation: authFieldUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.auth-stagger-4 {
+  animation: authFieldUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.33s both;
+}
+
+.auth-stagger-5 {
+  animation: authFieldUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.38s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-bg-gradient,
+  .auth-brand-enter,
+  .auth-brand-copy-enter,
+  .auth-orb-enter-left,
+  .auth-orb-enter-bottom,
+  .auth-orb-enter-right,
+  .auth-panel-enter,
+  .auth-stagger-1,
+  .auth-stagger-2,
+  .auth-stagger-3,
+  .auth-stagger-4,
+  .auth-stagger-5 {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

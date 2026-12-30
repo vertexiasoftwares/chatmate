@@ -2513,6 +2513,7 @@
     "description": "Plantilla de CRM para WhatsApp que puedes alojar tú mismo."
   },
   "Currency": {
+    "PKR": "Rupia pakistaní",
     "USD": "Dólar estadounidense",
     "EUR": "Euro",
     "GBP": "Libra esterlina",

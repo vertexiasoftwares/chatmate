@@ -4,6 +4,8 @@ import {
   DEFAULT_CURRENCY,
   formatCurrency,
   formatCurrencyShort,
+  formatDealTotals,
+  sumDealsByCurrency,
 } from "./currency";
 
 describe("formatCurrency", () => {
@@ -61,5 +63,30 @@ describe("formatCurrencyShort", () => {
 
   it("falls back to the code prefix for unknown currencies (no throw)", () => {
     expect(formatCurrencyShort(1_000, "ZZZ")).toBe("ZZZ 1.0k");
+  });
+});
+
+describe("PKR and multi-currency deal aggregation", () => {
+  it("includes PKR as the default currency and offered option", () => {
+    expect(DEFAULT_CURRENCY).toBe("PKR");
+    expect(CURRENCIES.some((c) => c.code === "PKR")).toBe(true);
+    expect(formatCurrency(4999, "PKR")).toContain("4,999");
+  });
+
+  it("never sums different currencies as equivalent", () => {
+    const deals = [
+      { value: 5000, currency: "PKR" },
+      { value: 100, currency: "USD" },
+      { value: 2500, currency: "PKR" },
+    ];
+    const buckets = sumDealsByCurrency(deals, "PKR");
+    expect(buckets).toEqual([
+      { currency: "PKR", total: 7500, count: 2 },
+      { currency: "USD", total: 100, count: 1 },
+    ]);
+    const formatted = formatDealTotals(deals, "PKR");
+    expect(formatted).toContain("7,500");
+    expect(formatted).toContain("100");
+    expect(formatted).toContain(" + ");
   });
 });

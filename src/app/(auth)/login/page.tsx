@@ -6,16 +6,13 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { MessageSquare, UsersRound } from "lucide-react";
+  AuthInputShell,
+  AuthPasswordField,
+  AuthSplitLayout,
+} from "@/components/auth/auth-split-layout";
+import { Loader2, Lock, Mail } from "lucide-react";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless it sits under a Suspense boundary. We split the form into
@@ -89,109 +86,93 @@ function LoginPageInner() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-md border-border bg-card">
-        <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-primary/10">
-            {inviteToken ? (
-              <UsersRound className="h-6 w-6 text-primary" />
-            ) : (
-              <img
-                src="/vertexia-logo.jpg"
-                alt="ChatMate CRM"
-                className="h-12 w-12 object-cover"
-              />
-            )}
+    <AuthSplitLayout
+      title={inviteToken ? t("titleAccept") : t("signIn")}
+      subtitle={inviteToken ? t("descAccept") : t("descWelcome")}
+      badge={inviteToken ? "Team Invitation" : undefined}
+    >
+      <form onSubmit={handleLogin} className="flex flex-col gap-4">
+        {linkErrorMessage && !error && (
+          <div className="auth-stagger-1 rounded-xl border border-amber-500/30 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            {linkErrorMessage}
           </div>
-          <CardTitle className="text-xl text-foreground">
-            {inviteToken ? t('titleAccept') : t('titleWelcome')}
-          </CardTitle>
-          <CardDescription className="text-muted-foreground">
-            {inviteToken
-              ? t('descAccept')
-              : t('descWelcome')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin} className="flex flex-col gap-4">
-            {linkErrorMessage && !error && (
-              <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
-                {linkErrorMessage}
-              </div>
+        )}
+        {error && (
+          <div className="auth-stagger-1 rounded-xl border border-red-500/25 bg-red-50 px-4 py-3 text-sm text-red-600">
+            {error}
+          </div>
+        )}
+
+        <div className="auth-stagger-2 flex flex-col gap-1.5">
+          <Label htmlFor="email" className="text-xs font-medium text-zinc-600">
+            {t("emailLabel")}
+          </Label>
+          <AuthInputShell icon={<Mail className="h-4 w-4" />}>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder={t("emailPlaceholder")}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="w-full bg-transparent text-sm text-[#18181B] placeholder:text-zinc-400 focus:outline-none"
+            />
+          </AuthInputShell>
+        </div>
+
+        <div className="auth-stagger-3 flex flex-col gap-1.5">
+          <Label htmlFor="password" className="text-xs font-medium text-zinc-600">
+            {t("passwordLabel")}
+          </Label>
+          <AuthPasswordField
+            id="password"
+            autoComplete="current-password"
+            placeholder={t("passwordPlaceholder")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            icon={<Lock className="h-4 w-4" />}
+          />
+          <Link
+            href="/forgot-password"
+            className="mt-1 self-end text-xs font-medium text-[#7C3AED] hover:text-[#4C1D95] transition-colors"
+          >
+            {t("forgotPassword")}
+          </Link>
+        </div>
+
+        <div className="auth-stagger-4 pt-1">
+          <Button
+            type="submit"
+            disabled={loading}
+            className="h-12 w-full rounded-xl bg-[#7C3AED] text-sm font-semibold text-white shadow-md shadow-[#7C3AED]/20 transition-all duration-150 hover:bg-[#6D28D9] active:scale-[0.985] disabled:opacity-60"
+          >
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t("signingIn")}
+              </span>
+            ) : (
+              t("signIn")
             )}
-            {error && (
-              <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                {error}
-              </div>
-            )}
+          </Button>
+        </div>
+      </form>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email" className="text-muted-foreground">
-                {t('emailLabel')}
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder={t('emailPlaceholder')}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="password" className="text-muted-foreground">
-                {t('passwordLabel')}
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder={t('passwordPlaceholder')}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
-              />
-              {/* Below the input so Tab goes email -> password -> link. */}
-              <Link
-                href="/forgot-password"
-                className="self-end text-sm text-primary hover:text-primary/80"
-              >
-                {t('forgotPassword')}
-              </Link>
-            </div>
-
-            <Button
-              type="submit"
-              disabled={loading}
-              className="mt-2 h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-            >
-              {loading ? t('signingIn') : t('signIn')}
-            </Button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            {t('noAccount')}{" "}
-            <Link
-              href={
-                inviteToken
-                  ? `/signup?invite=${encodeURIComponent(inviteToken)}`
-                  : "/signup"
-              }
-              className="text-primary hover:text-primary/80"
-            >
-              {t('createAccount')}
-            </Link>
-          </p>
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            ChatMate CRM by Vertexia ·{" "}
-            <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
-              Privacy Policy
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+      <p className="auth-stagger-5 mt-6 text-center text-sm text-zinc-500">
+        {t("noAccount")}{" "}
+        <Link
+          href={
+            inviteToken
+              ? `/signup?invite=${encodeURIComponent(inviteToken)}`
+              : "/signup"
+          }
+          className="font-semibold text-[#7C3AED] hover:text-[#4C1D95] transition-colors"
+        >
+          {t("createAccount")}
+        </Link>
+      </p>
+    </AuthSplitLayout>
   );
 }

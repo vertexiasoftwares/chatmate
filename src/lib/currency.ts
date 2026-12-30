@@ -14,7 +14,7 @@ import { getT } from "@/lib/i18n/translate";
 import { APP_FORMAT_LOCALE } from "@/lib/i18n/format-locale";
 
 /** App-wide fallback when no account/deal currency is available. */
-export const DEFAULT_CURRENCY = "USD";
+export const DEFAULT_CURRENCY = "PKR";
 
 export interface CurrencyOption {
   /** ISO-4217 code, e.g. "USD". Stored verbatim in the DB. */
@@ -33,6 +33,7 @@ const t = getT("Currency");
  * list to offer more — nothing else needs to change.
  */
 export const CURRENCIES: CurrencyOption[] = [
+  { code: "PKR", label: t("PKR"), symbol: "PKR " },
   { code: "USD", label: t("USD"), symbol: "$" },
   { code: "EUR", label: t("EUR"), symbol: "€" },
   { code: "GBP", label: t("GBP"), symbol: "£" },
@@ -109,4 +110,41 @@ export function formatCompactNumber(value: number): string {
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
   if (v >= 1_000) return `${(v / 1_000).toFixed(1)}k`;
   return v.toFixed(0);
+}
+
+export interface CurrencyBucket {
+  currency: string;
+  total: number;
+  count: number;
+}
+
+/**
+ * Group deal values by currency without summing distinct currencies
+ * as if they were equivalent.
+ */
+export function sumDealsByCurrency(
+  deals: ReadonlyArray<{ value?: number | null; currency?: string | null }>,
+  fallbackCurrency: string = DEFAULT_CURRENCY,
+): CurrencyBucket[] {
+  const fallback = (fallbackCurrency || DEFAULT_CURRENCY).trim() || DEFAULT_CURRENCY;
+  const map = new Map<string, { total: number; count: number }>();
+  for (const deal of deals) {
+    const code = (deal.currency || fallback).trim() || fallback;
+    const prev = map.get(code) ?? { total: 0, count: 0 };
+    prev.total += Number(deal.value || 0);
+    prev.count += 1;
+    map.set(code, prev);
+  }
+  return Array.from(map.entries())
+    .sort(([a], [b]) => (a === fallback ? -1 : b === fallback ? 1 : a.localeCompare(b)))
+    .map(([currency, { total, count }]) => ({ currency, total, count }));
+}
+
+export function formatDealTotals(
+  deals: ReadonlyArray<{ value?: number | null; currency?: string | null }>,
+  fallbackCurrency: string = DEFAULT_CURRENCY,
+): string {
+  const buckets = sumDealsByCurrency(deals, fallbackCurrency);
+  if (buckets.length === 0) return formatCurrency(0, fallbackCurrency);
+  return buckets.map((b) => formatCurrency(b.total, b.currency)).join(" + ");
 }

@@ -37,12 +37,6 @@ const metadata: Metadata = {
     index: false,
     follow: false,
   },
-  icons: {
-    icon: [
-      { url: "/vertexia-logo.jpg", type: "image/jpeg" },
-      { url: "/icon", type: "image/png" },
-    ],
-  },
   formatDetection: {
     email: false,
     address: false,

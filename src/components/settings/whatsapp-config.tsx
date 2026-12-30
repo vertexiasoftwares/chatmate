@@ -758,7 +758,8 @@ export function WhatsAppConfig() {
                 placeholder={t('phoneNumberIdPlaceholder')}
                 value={phoneNumberId}
                 onChange={(e) => setPhoneNumberId(e.target.value)}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                disabled={!canEditSettings}
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60"
               />
             </div>
 
@@ -768,7 +769,8 @@ export function WhatsAppConfig() {
                 placeholder={t('wabaIdPlaceholder')}
                 value={wabaId}
                 onChange={(e) => setWabaId(e.target.value)}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                disabled={!canEditSettings}
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60"
               />
             </div>
 
@@ -776,28 +778,31 @@ export function WhatsAppConfig() {
               <Label className="text-muted-foreground">{t('accessToken')}</Label>
               <div className="relative">
                 <Input
-                  type={showToken ? 'text' : 'password'}
+                  type={showToken && canEditSettings ? 'text' : 'password'}
                   placeholder={t('accessTokenPlaceholder')}
                   value={accessToken}
+                  disabled={!canEditSettings}
                   onChange={(e) => {
                     setAccessToken(e.target.value);
                     setTokenEdited(true);
                   }}
                   onFocus={() => {
-                    if (accessToken === MASKED_TOKEN) {
+                    if (canEditSettings && accessToken === MASKED_TOKEN) {
                       setAccessToken('');
                       setTokenEdited(true);
                     }
                   }}
-                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
+                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10 disabled:cursor-not-allowed disabled:opacity-60"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowToken(!showToken)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {showToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
+                {canEditSettings && (
+                  <button
+                    type="button"
+                    onClick={() => setShowToken(!showToken)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                )}
               </div>
               {config && !tokenEdited && (
                 <p className="text-xs text-muted-foreground">
@@ -811,17 +816,18 @@ export function WhatsAppConfig() {
               <Input
                 placeholder={t('webhookVerifyTokenPlaceholder')}
                 value={verifyToken}
+                disabled={!canEditSettings}
                 onChange={(e) => {
                   setVerifyToken(e.target.value);
                   setVerifyEdited(true);
                 }}
                 onFocus={() => {
-                  if (verifyToken === MASKED_TOKEN) {
+                  if (canEditSettings && verifyToken === MASKED_TOKEN) {
                     setVerifyToken('');
                     setVerifyEdited(true);
                   }
                 }}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60"
               />
               <p className="text-xs text-muted-foreground">
                 {hasVerifyToken && !verifyEdited
@@ -841,10 +847,11 @@ export function WhatsAppConfig() {
                 maxLength={6}
                 placeholder={t('pinPlaceholder')}
                 value={pin}
+                disabled={!canEditSettings}
                 onChange={(e) =>
                   setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
                 }
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest"
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest disabled:cursor-not-allowed disabled:opacity-60"
               />
               <p className="text-xs text-muted-foreground leading-relaxed">
                 <span dangerouslySetInnerHTML={{ __html: t('pinHint') }} />
@@ -921,21 +928,28 @@ export function WhatsAppConfig() {
         )}
 
         {/* Action Buttons */}
+        {!canEditSettings && (
+          <p className="text-xs text-muted-foreground">
+            Only workspace owners and admins can configure, update, or reset WhatsApp credentials.
+          </p>
+        )}
         <div className="flex flex-wrap gap-3">
-          <Button
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground"
-          >
-            {saving ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                {t('saving')}
-              </>
-            ) : (
-              t('saveConfig')
-            )}
-          </Button>
+          {canEditSettings && (
+            <Button
+              onClick={handleSave}
+              disabled={saving}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  {t('saving')}
+                </>
+              ) : (
+                t('saveConfig')
+              )}
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={handleTestConnection}
@@ -954,7 +968,7 @@ export function WhatsAppConfig() {
               </>
             )}
           </Button>
-          {config && (
+          {config && canEditSettings && (
             <Button
               variant="outline"
               onClick={handleReset}

@@ -7,6 +7,7 @@ import {
   requireSubscribedRole,
   toErrorResponse,
 } from '@/lib/auth/account'
+import { SubscriptionError } from '@/lib/subscriptions/guard'
 import {
   getSubscribedApps,
   listWabaPhoneNumbers,
@@ -196,6 +197,13 @@ export async function GET() {
       has_verify_token,
     })
   } catch (error) {
+    if (
+      error instanceof UnauthorizedError ||
+      error instanceof ForbiddenError ||
+      error instanceof SubscriptionError
+    ) {
+      return toErrorResponse(error)
+    }
     console.error('Error in WhatsApp config GET:', error)
     return NextResponse.json(
       { connected: false, reason: 'unknown', message: t('common.internalServerError') },
