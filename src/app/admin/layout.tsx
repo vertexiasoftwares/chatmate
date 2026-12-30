@@ -24,20 +24,24 @@ export default async function AdminLayout({
 
   if (auth.status === 'forbidden') {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-background p-6">
-        <Card className="w-full max-w-md border-border bg-card">
+      <main className="flex min-h-dvh items-center justify-center bg-[#F8F7FC] p-6 text-[#18181B]">
+        <Card className="w-full max-w-md border-zinc-200 bg-white shadow-sm">
           <CardHeader>
-            <CardTitle>Platform Administrator Access Required</CardTitle>
-            <CardDescription>
+            <CardTitle className="text-[#18181B]">Platform Administrator Access Required</CardTitle>
+            <CardDescription className="text-zinc-500">
               Signed in as {auth.email ?? 'customer user'}. Customer workspace accounts do not have Vertexia platform administrator privileges.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex gap-3">
             <Link href="/dashboard">
-              <Button variant="outline">Back to Workspace</Button>
+              <Button variant="outline" className="border-zinc-200 text-[#18181B] hover:bg-[#F6F5F9]">
+                Back to Workspace
+              </Button>
             </Link>
             <Link href="/login?next=/admin">
-              <Button>Switch Account</Button>
+              <Button className="bg-[#7C3AED] text-white hover:bg-[#6D28D9]">
+                Switch Account
+              </Button>
             </Link>
           </CardContent>
         </Card>
