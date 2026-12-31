@@ -20,7 +20,7 @@ export function ChatMateLogo({
       <img
         src="/chatmate-logo-light.png"
         alt={alt}
-        className={cn("object-cover", className)}
+        className={cn("object-contain", className)}
       />
     );
   }
@@ -30,7 +30,7 @@ export function ChatMateLogo({
       <img
         src="/chatmate-logo-dark.png"
         alt={alt}
-        className={cn("object-cover", className)}
+        className={cn("object-contain", className)}
       />
     );
   }
@@ -40,12 +40,12 @@ export function ChatMateLogo({
       <img
         src="/chatmate-logo-light.png"
         alt={alt}
-        className={cn("block dark:hidden object-cover", className)}
+        className={cn("block dark:hidden object-contain", className)}
       />
       <img
         src="/chatmate-logo-dark.png"
         alt={alt}
-        className={cn("hidden dark:block object-cover", className)}
+        className={cn("hidden dark:block object-contain", className)}
       />
     </>
   );

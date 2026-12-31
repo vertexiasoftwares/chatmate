@@ -10,7 +10,7 @@ export default function NotFoundPage() {
         <CardHeader className="items-center">
           <ChatMateLogo
             alt="ChatMate CRM"
-            className="mb-2 h-12 w-12 rounded-xl"
+            className="mb-2 h-14 w-14"
           />
           <CardTitle className="text-xl">Page not found</CardTitle>
           <CardDescription>

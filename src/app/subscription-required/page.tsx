@@ -62,13 +62,11 @@ export default async function SubscriptionRequiredPage() {
       <header className="border-b border-zinc-200/80 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm ring-1 ring-[#7C3AED]/20">
-              <ChatMateLogo
-                variant="light"
-                alt="ChatMate CRM"
-                className="h-full w-full"
-              />
-            </div>
+            <ChatMateLogo
+              variant="light"
+              alt="ChatMate CRM"
+              className="h-10 w-10 shrink-0"
+            />
             <div>
               <div className="text-sm font-bold tracking-tight text-[#18181B]">
                 ChatMate CRM

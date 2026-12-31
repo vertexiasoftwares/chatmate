@@ -53,13 +53,11 @@ export function AuthSplitLayout({
 
         {/* Brand Header */}
         <div className="auth-brand-enter relative z-10 flex items-center gap-3 pt-1 pl-1">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-md ring-2 ring-white/80">
-            <ChatMateLogo
-              variant="light"
-              alt="ChatMate CRM"
-              className="h-full w-full"
-            />
-          </div>
+          <ChatMateLogo
+            variant="dark"
+            alt="ChatMate CRM"
+            className="h-12 w-12 shrink-0 drop-shadow-sm"
+          />
           <div className="flex flex-col text-white">
             <span className="text-base font-semibold tracking-tight leading-tight">
               ChatMate CRM
@@ -104,13 +102,11 @@ export function AuthSplitLayout({
         <div className="auth-panel-enter relative z-10 mx-auto w-full max-w-[400px]">
           {/* Mobile / Tablet Compact Brand Header */}
           <div className="mb-5 flex items-center gap-3 lg:hidden">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm ring-1 ring-[#7C3AED]/20">
-              <ChatMateLogo
-                variant="light"
-                alt="ChatMate CRM"
-                className="h-full w-full"
-              />
-            </div>
+            <ChatMateLogo
+              variant="light"
+              alt="ChatMate CRM"
+              className="h-11 w-11 shrink-0"
+            />
             <div>
               <div className="text-sm font-bold text-[#18181B]">ChatMate CRM</div>
               <div className="text-xs text-zinc-500">by Vertexia</div>

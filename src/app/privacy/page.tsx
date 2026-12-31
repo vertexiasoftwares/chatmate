@@ -17,7 +17,7 @@ export default function PrivacyPolicyPage() {
           <div className="flex items-center gap-3">
             <ChatMateLogo
               alt="ChatMate CRM"
-              className="h-10 w-10 rounded-xl"
+              className="h-12 w-12 shrink-0"
             />
             <div>
               <h1 className="text-2xl font-bold tracking-tight">Privacy Policy</h1>
