@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChatMateLogo } from "@/components/brand/chatmate-logo";
 
 export default function NotFoundPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md border-border bg-card text-center">
         <CardHeader className="items-center">
-          <img
-            src="/vertexia-logo.jpg"
+          <ChatMateLogo
             alt="ChatMate CRM"
-            className="mb-2 h-12 w-12 rounded-xl object-cover"
+            className="mb-2 h-12 w-12 rounded-xl"
           />
           <CardTitle className="text-xl">Page not found</CardTitle>
           <CardDescription>

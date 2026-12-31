@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentAccount, UnauthorizedError } from "@/lib/auth/account";
 import { SubscriptionRequiredClient } from "./client";
+import { ChatMateLogo } from "@/components/brand/chatmate-logo";
 
 /**
  * Scoped Vertexia white-and-purple light theme tokens for /subscription-required.
@@ -61,11 +62,11 @@ export default async function SubscriptionRequiredPage() {
       <header className="border-b border-zinc-200/80 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-[#F6F5F9] p-1.5 ring-1 ring-[#7C3AED]/15">
-              <img
-                src="/vertexia-mark.png"
-                alt="Vertexia logo"
-                className="h-full w-full object-contain"
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm ring-1 ring-[#7C3AED]/20">
+              <ChatMateLogo
+                variant="light"
+                alt="ChatMate CRM"
+                className="h-full w-full"
               />
             </div>
             <div>

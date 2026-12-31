@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ChatMateLogo } from "@/components/brand/chatmate-logo";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -14,10 +15,9 @@ export default function PrivacyPolicyPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <img
-              src="/vertexia-logo.jpg"
+            <ChatMateLogo
               alt="ChatMate CRM"
-              className="h-10 w-10 rounded-xl object-cover"
+              className="h-10 w-10 rounded-xl"
             />
             <div>
               <h1 className="text-2xl font-bold tracking-tight">Privacy Policy</h1>

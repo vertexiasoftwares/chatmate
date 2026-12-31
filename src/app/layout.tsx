@@ -33,6 +33,21 @@ const metadata: Metadata = {
     default: "ChatMate CRM",
     template: "%s — ChatMate CRM",
   },
+  icons: {
+    icon: [
+      {
+        url: "/favicon-light.png",
+        media: "(prefers-color-scheme: light)",
+        type: "image/png",
+      },
+      {
+        url: "/favicon-dark.png",
+        media: "(prefers-color-scheme: dark)",
+        type: "image/png",
+      },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   robots: {
     index: false,
     follow: false,
@@ -73,7 +88,23 @@ const THEME_BOOT_SCRIPT = `
     var MODE_DEFAULT = ${JSON.stringify(DEFAULT_MODE)};
     var MODES = ${JSON.stringify(MODES)};
     var savedMode = localStorage.getItem(MODE_KEY);
-    d.dataset.mode = MODES.indexOf(savedMode) !== -1 ? savedMode : MODE_DEFAULT;
+    var activeMode = MODES.indexOf(savedMode) !== -1 ? savedMode : MODE_DEFAULT;
+    d.dataset.mode = activeMode;
+
+    var faviconHref = activeMode === "light" ? "/favicon-light.png" : "/favicon-dark.png";
+    var iconLinks = document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]');
+    if (iconLinks.length) {
+      for (var i = 0; i < iconLinks.length; i++) {
+        iconLinks[i].setAttribute("href", faviconHref);
+        iconLinks[i].removeAttribute("media");
+      }
+    } else if (document.head) {
+      var link = document.createElement("link");
+      link.rel = "icon";
+      link.type = "image/png";
+      link.href = faviconHref;
+      document.head.appendChild(link);
+    }
   } catch (_e) {
     d.dataset.theme = ${JSON.stringify(DEFAULT_THEME)};
     d.dataset.mode = ${JSON.stringify(DEFAULT_MODE)};

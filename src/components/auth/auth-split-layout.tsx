@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
+import { ChatMateLogo } from "@/components/brand/chatmate-logo";
 import "./auth-split-layout.css";
 
 interface AuthSplitLayoutProps {
@@ -52,11 +53,11 @@ export function AuthSplitLayout({
 
         {/* Brand Header */}
         <div className="auth-brand-enter relative z-10 flex items-center gap-3 pt-1 pl-1">
-          <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white/95 p-1.5 shadow-md ring-1 ring-white/30">
-            <img
-              src="/vertexia-mark.png"
-              alt="Vertexia logo"
-              className="h-full w-full object-contain"
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-md ring-2 ring-white/80">
+            <ChatMateLogo
+              variant="light"
+              alt="ChatMate CRM"
+              className="h-full w-full"
             />
           </div>
           <div className="flex flex-col text-white">
@@ -103,11 +104,11 @@ export function AuthSplitLayout({
         <div className="auth-panel-enter relative z-10 mx-auto w-full max-w-[400px]">
           {/* Mobile / Tablet Compact Brand Header */}
           <div className="mb-5 flex items-center gap-3 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-[#F6F5F9] p-1.5 ring-1 ring-[#7C3AED]/15">
-              <img
-                src="/vertexia-mark.png"
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm ring-1 ring-[#7C3AED]/20">
+              <ChatMateLogo
+                variant="light"
                 alt="ChatMate CRM"
-                className="h-full w-full object-contain"
+                className="h-full w-full"
               />
             </div>
             <div>

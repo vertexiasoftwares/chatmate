@@ -76,6 +76,26 @@ function readInitialMode(): Mode {
   return DEFAULT_MODE;
 }
 
+function syncFaviconForMode(nextMode: Mode) {
+  if (typeof document === "undefined") return;
+  const href = nextMode === "light" ? "/favicon-light.png" : "/favicon-dark.png";
+  const iconLinks = document.querySelectorAll<HTMLLinkElement>(
+    'link[rel="icon"], link[rel="shortcut icon"]',
+  );
+  if (iconLinks.length > 0) {
+    iconLinks.forEach((link) => {
+      link.setAttribute("href", href);
+      link.removeAttribute("media");
+    });
+    return;
+  }
+  const link = document.createElement("link");
+  link.rel = "icon";
+  link.type = "image/png";
+  link.href = href;
+  document.head.appendChild(link);
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeId>(readInitialTheme);
   const [mode, setModeState] = useState<Mode>(readInitialMode);
@@ -98,6 +118,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (typeof document !== "undefined") {
       document.documentElement.dataset.mode = next;
     }
+    syncFaviconForMode(next);
     try {
       localStorage.setItem(MODE_STORAGE_KEY, next);
     } catch {
@@ -108,6 +129,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const toggleMode = useCallback(() => {
     setMode(mode === "dark" ? "light" : "dark");
   }, [mode, setMode]);
+
+  // Keep the browser favicon synchronized with the active theme mode.
+  useEffect(() => {
+    syncFaviconForMode(mode);
+  }, [mode]);
 
   // Sync from other tabs — change theme or mode in tab A, tab B
   // catches up without a refresh.

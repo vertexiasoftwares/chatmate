@@ -17,6 +17,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ChatMateLogo } from '@/components/brand/chatmate-logo';
 
 const VERTEXIA_ADMIN_THEME: CSSProperties = {
   colorScheme: 'light',
@@ -84,11 +85,11 @@ export function AdminShell({
       <aside className="hidden w-64 shrink-0 flex-col border-r border-zinc-200/80 bg-white lg:flex">
         <div className="h-1 w-full bg-gradient-to-r from-[#4C1D95] via-[#7C3AED] to-[#A78BFA]" />
         <div className="flex items-center gap-3 border-b border-zinc-100 px-5 py-4">
-          <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-[#F6F5F9] p-1.5 ring-1 ring-[#7C3AED]/15">
-            <img
-              src="/vertexia-mark.png"
-              alt="Vertexia"
-              className="h-full w-full object-contain"
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm ring-1 ring-[#7C3AED]/20">
+            <ChatMateLogo
+              variant="light"
+              alt="ChatMate CRM"
+              className="h-full w-full"
             />
           </div>
           <div>
@@ -176,11 +177,11 @@ export function AdminShell({
           <div className="h-1 w-full bg-gradient-to-r from-[#4C1D95] via-[#7C3AED] to-[#A78BFA]" />
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-[#F6F5F9] p-1 ring-1 ring-[#7C3AED]/15">
-                <img
-                  src="/vertexia-mark.png"
-                  alt="Vertexia"
-                  className="h-full w-full object-contain"
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg shadow-sm ring-1 ring-[#7C3AED]/20">
+                <ChatMateLogo
+                  variant="light"
+                  alt="ChatMate CRM"
+                  className="h-full w-full"
                 />
               </div>
               <span className="text-sm font-bold text-[#18181B]">
